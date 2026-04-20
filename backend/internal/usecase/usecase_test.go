@@ -1,7 +1,8 @@
 package usecase
 
 import (
-	"io"
+	"errors"
+	"reflect"
 	"testing"
 
 	"log/slog"
@@ -10,58 +11,159 @@ import (
 	"github.com/example/cookbook-backend/internal/repo"
 )
 
-// mockDishRepo implements repo.DishRepository for testing CalculateKBJU
-type mockDishRepo struct{}
-
-func (m *mockDishRepo) Create(d *domain.Dish) error        { return nil }
-func (m *mockDishRepo) Get(id int64) (*domain.Dish, error) { return nil, nil }
-func (m *mockDishRepo) List() ([]domain.Dish, error)       { return nil, nil }
-func (m *mockDishRepo) Update(d *domain.Dish) error        { return nil }
-func (m *mockDishRepo) Delete(id int64) error              { return nil }
-func (m *mockDishRepo) GetProducts(ids []int64) (map[int64]domain.Product, error) {
-	// Return two products with known KBJU per 100g
-	return map[int64]domain.Product{
-		1: {ID: 1, Name: "P1", Calories: 100, Proteins: 10, Fats: 5, Carbs: 20},
-		2: {ID: 2, Name: "P2", Calories: 200, Proteins: 20, Fats: 10, Carbs: 40},
-	}, nil
+type mockDishRepo struct {
+	products map[int64]domain.Product
+	err      error
 }
 
-// mockProductRepo minimal to satisfy constructor; not used in this test
-type mockProductRepo struct{}
+func (m *mockDishRepo) GetProducts(ids []int64) (map[int64]domain.Product, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	return m.products, nil
+}
 
-func (m *mockProductRepo) Create(p *domain.Product) error                           { return nil }
-func (m *mockProductRepo) Get(id int64) (*domain.Product, error)                    { return nil, nil }
-func (m *mockProductRepo) List(opts repo.ProductListOpts) ([]domain.Product, error) { return nil, nil }
-func (m *mockProductRepo) Update(p *domain.Product) error                           { return nil }
-func (m *mockProductRepo) Delete(id int64) error                                    { return nil }
+func (m *mockDishRepo) Create(*domain.Dish) error { return nil }
+func (m *mockDishRepo) List(repo.DishListOpts) ([]domain.Dish, error) {
+	return nil, nil
+}
+func (m *mockDishRepo) Get(int64) (*domain.Dish, error) { return nil, nil }
+func (m *mockDishRepo) Update(*domain.Dish) error       { return nil }
+func (m *mockDishRepo) Delete(int64) error              { return nil }
+func (m *mockDishRepo) GetComposition(int64) ([]repo.CompositionItem, error) {
+	return nil, nil
+}
 
-func TestCalculateKBJU(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{}))
-	uc := NewUsecase(&mockProductRepo{}, nil, logger)
+func TestCalculateKBJU_TableDriven(t *testing.T) {
+	logger := slog.Default()
 
-	items := []domain.DishItem{
-		{ProductID: 1, Quantity: 150}, // 1.5 * product1
-		{ProductID: 2, Quantity: 50},  // 0.5 * product2
-	}
-	cal, prot, fats, carbs, err := uc.CalculateKBJU(items)
-	if err != nil {
-		t.Fatalf("unexpected err: %v", err)
+	tests := []struct {
+		name      string
+		items     []domain.DishItem
+		mockData  map[int64]domain.Product
+		mockErr   error
+		wantCal   float64
+		wantProt  float64
+		wantFats  float64
+		wantCarbs float64
+		wantErr   bool
+	}{
+		{
+			name: "valid single product (100g)",
+			items: []domain.DishItem{
+				{ProductID: 1, Quantity: 100},
+			},
+			mockData: map[int64]domain.Product{
+				1: {ID: 1, Calories: 200, Proteins: 10, Fats: 5, Carbs: 20},
+			},
+			wantCal:   200,
+			wantProt:  10,
+			wantFats:  5,
+			wantCarbs: 20,
+		},
+		{
+			name: "valid multiple products",
+			items: []domain.DishItem{
+				{ProductID: 1, Quantity: 100},
+				{ProductID: 2, Quantity: 50},
+			},
+			mockData: map[int64]domain.Product{
+				1: {ID: 1, Calories: 200, Proteins: 10, Fats: 5, Carbs: 20},
+				2: {ID: 2, Calories: 100, Proteins: 5, Fats: 2, Carbs: 10},
+			},
+			wantCal:   200 + 50,
+			wantProt:  10 + 2.5,
+			wantFats:  5 + 1,
+			wantCarbs: 20 + 5,
+		},
+		{
+			name:      "empty items",
+			items:     []domain.DishItem{},
+			mockData:  map[int64]domain.Product{},
+			wantCal:   0,
+			wantProt:  0,
+			wantFats:  0,
+			wantCarbs: 0,
+		},
+		{
+			name: "zero quantity (boundary)",
+			items: []domain.DishItem{
+				{ProductID: 1, Quantity: 0},
+			},
+			mockData: map[int64]domain.Product{
+				1: {ID: 1, Calories: 200, Proteins: 10, Fats: 5, Carbs: 20},
+			},
+			wantCal:   0,
+			wantProt:  0,
+			wantFats:  0,
+			wantCarbs: 0,
+		},
+		{
+			name: "small negative (boundary)",
+			items: []domain.DishItem{
+				{ProductID: 1, Quantity: -0.001},
+			},
+			mockData: map[int64]domain.Product{
+				1: {ID: 1, Calories: 200, Proteins: 10, Fats: 5, Carbs: 20},
+			},
+			wantErr: true,
+		},
+		{
+			name: "negative quantity",
+			items: []domain.DishItem{
+				{ProductID: 1, Quantity: -50},
+			},
+			mockData: map[int64]domain.Product{
+				1: {ID: 1, Calories: 200, Proteins: 10, Fats: 5, Carbs: 20},
+			},
+			wantErr: true,
+		},
+		{
+			name: "product not found",
+			items: []domain.DishItem{
+				{ProductID: 999, Quantity: 100},
+			},
+			mockData: map[int64]domain.Product{},
+			wantErr:  true,
+		},
+		{
+			name: "repo error",
+			items: []domain.DishItem{
+				{ProductID: 1, Quantity: 100},
+			},
+			mockErr: errors.New("db error"),
+			wantErr: true,
+		},
 	}
 
-	// expected: calories = 100*1.5 + 200*0.5 = 150 + 100 = 250
-	if cal != 250 {
-		t.Fatalf("expected cal 250 got %v", cal)
-	}
-	// proteins: 10*1.5 + 20*0.5 = 15 + 10 = 25
-	if prot != 25 {
-		t.Fatalf("expected prot 25 got %v", prot)
-	}
-	// fats: 5*1.5 + 10*0.5 = 7.5 + 5 = 12.5
-	if fats != 12.5 {
-		t.Fatalf("expected fats 12.5 got %v", fats)
-	}
-	// carbs: 20*1.5 + 40*0.5 = 30 + 20 = 50
-	if carbs != 50 {
-		t.Fatalf("expected carbs 50 got %v", carbs)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockRepo := &mockDishRepo{
+				products: tt.mockData,
+				err:      tt.mockErr,
+			}
+
+			u := NewUsecase(nil, mockRepo, logger)
+
+			cal, prot, fats, carbs, err := u.CalculateKBJU(tt.items)
+
+			if tt.wantErr {
+				if err == nil {
+					t.Errorf("expected error, got nil")
+				}
+				return
+			}
+
+			if err != nil {
+				t.Errorf("unexpected error: %v", err)
+			}
+
+			got := []float64{cal, prot, fats, carbs}
+			want := []float64{tt.wantCal, tt.wantProt, tt.wantFats, tt.wantCarbs}
+
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("got %v, want %v", got, want)
+			}
+		})
 	}
 }

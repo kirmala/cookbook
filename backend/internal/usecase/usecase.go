@@ -68,6 +68,9 @@ func (u *Usecase) CalculateKBJU(items []domain.DishItem) (cal, prot, fats, carbs
 		if !ok {
 			return 0, 0, 0, 0, fmt.Errorf("product %d not found", it.ProductID)
 		}
+		if it.Quantity < 0 {
+			return 0, 0, 0, 0, fmt.Errorf("quantity must be >= 0")
+		}
 		factor := it.Quantity / 100.0
 		cal += p.Calories * factor
 		prot += p.Proteins * factor
