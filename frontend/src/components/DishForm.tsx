@@ -14,6 +14,7 @@ export default function DishForm({ dish, onSaved }: Props) {
     const [fatsTouched, setFatsTouched] = useState(false)
     const [carbsTouched, setCarbsTouched] = useState(false)
     const [portionTouched, setPortionTouched] = useState(false)
+    const [categoryTouched, setCategoryTouched] = useState(false)
     useEffect(() => { setD(dish || emptyDish); fetchProducts().then(setProducts).catch(() => { }) }, [dish])
 
     function set<K extends keyof Dish>(k: K, v: Dish[K]) { setD(prev => ({ ...prev, [k]: v })) }
@@ -59,6 +60,11 @@ export default function DishForm({ dish, onSaved }: Props) {
         if (finalFlags.length !== (d.flags || []).length) set('flags', finalFlags)
     }, [d.composition, products, calTouched, protTouched, fatsTouched, carbsTouched])
 
+    // keep categoryTouched in sync when dish prop changes
+    useEffect(() => {
+        setCategoryTouched(Boolean(dish && dish.category))
+    }, [dish])
+
     // when products load or composition changes, ensure composition product ids exist
     useEffect(() => {
         if ((d.photos || []).length > 5) set('photos', (d.photos || []).slice(0, 5))
@@ -95,7 +101,27 @@ export default function DishForm({ dish, onSaved }: Props) {
         <form onSubmit={submit} className="space-y-3">
             <div>
                 <label className="block font-medium">Название</label>
-                <input className="border p-2 w-full" value={d.name} onChange={e => set('name', e.target.value)} />
+                <input className="border p-2 w-full" value={d.name} onChange={e => {
+                    const raw = e.target.value
+                    // detect macros like !десерт, !первое, !второе, !напиток, !салат, !суп, !перекус
+                    const re = /!(десерт|первое|второе|напиток|салат|суп|перекус)/i
+                    const m = re.exec(raw)
+                    if (m) {
+                        // mapping to category labels used in the select
+                        const map: { [k: string]: string } = {
+                            'десерт': 'Десерт', 'первое': 'Первое', 'второе': 'Второе', 'напиток': 'Напиток', 'салат': 'Салат', 'суп': 'Суп', 'перекус': 'Перекус'
+                        }
+                        const macro = m[1].toLowerCase()
+                        const cat = map[macro]
+                        // remove only the first occurrence of the macro and trim extra spaces
+                        const cleaned = raw.replace(m[0], '').replace(/\s+/g, ' ').trim()
+                        set('name', cleaned)
+                        // apply category only if user hasn't chosen one in the form
+                        if (!categoryTouched && (!d.category || d.category === '')) set('category', cat)
+                    } else {
+                        set('name', raw)
+                    }
+                }} />
                 <div>
                     <label className="block">БЖУ (ккал/белки/жиры/углеводы) — автоматически (редактируемые)</label>
                     <div className="grid grid-cols-4 gap-2">
@@ -161,7 +187,7 @@ export default function DishForm({ dish, onSaved }: Props) {
                     </div>
                     <div>
                         <label className="block">Категория</label>
-                <select className="border p-2 w-full" value={d.category} onChange={e => set('category', e.target.value)}>
+                <select className="border p-2 w-full" value={d.category} onChange={e => { set('category', e.target.value); setCategoryTouched(e.target.value !== '') }}>
                     <option value="">Выбрать</option>
                     <option>Десерт</option>
                     <option>Первое</option>
