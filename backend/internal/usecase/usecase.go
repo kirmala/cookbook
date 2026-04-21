@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -54,6 +55,8 @@ func (u *Usecase) ParseMacros(name string, formCategory *string) (string, string
 	return name, ""
 }
 
+const quantityLimit float64 = 1000000
+
 func (u *Usecase) CalculateKBJU(items []domain.DishItem) (cal, prot, fats, carbs float64, err error) {
 	ids := []int64{}
 	for _, it := range items {
@@ -70,6 +73,9 @@ func (u *Usecase) CalculateKBJU(items []domain.DishItem) (cal, prot, fats, carbs
 		}
 		if it.Quantity < 0 {
 			return 0, 0, 0, 0, fmt.Errorf("quantity must be >= 0")
+		}
+		if it.Quantity > quantityLimit {
+			return 0, 0, 0, 0, errors.New("too big quantity")
 		}
 		factor := it.Quantity / 100.0
 		cal += p.Calories * factor

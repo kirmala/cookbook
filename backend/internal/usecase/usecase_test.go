@@ -2,7 +2,7 @@ package usecase
 
 import (
 	"errors"
-	"reflect"
+	"math"
 	"testing"
 
 	"log/slog"
@@ -34,7 +34,22 @@ func (m *mockDishRepo) GetComposition(int64) ([]repo.CompositionItem, error) {
 	return nil, nil
 }
 
+const delta float64 = 0.001
+
+func equal(x, y float64) bool {
+	return math.Abs(x-y) < delta
+}
+
+// TestCalculateKBJU_TableDriven validates the calculation of Calories, Proteins, Fats, and Carbohydrates.
+// It ensures that the usecase correctly aggregates nutritional values from multiple products
+// based on their quantity, assuming that product nutritional data is provided per 100g.
+//
+// The test covers:
+// - Standard valid inputs (single and multiple items).
+// - Boundary cases (zero quantity, empty item lists).
+// - Error handling (negative quantities, missing products in repository, and database errors). 
 func TestCalculateKBJU_TableDriven(t *testing.T) {
+	t.Parallel()
 	logger := slog.Default()
 
 	tests := []struct {
@@ -119,6 +134,16 @@ func TestCalculateKBJU_TableDriven(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "too big quantity",
+			items: []domain.DishItem{
+				{ProductID: 1, Quantity: 100000000},
+			},
+			mockData: map[int64]domain.Product{
+				1: {ID: 1, Calories: 200, Proteins: 10, Fats: 5, Carbs: 20},
+			},
+			wantErr: true,
+		},
+		{
 			name: "product not found",
 			items: []domain.DishItem{
 				{ProductID: 999, Quantity: 100},
@@ -138,6 +163,7 @@ func TestCalculateKBJU_TableDriven(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			mockRepo := &mockDishRepo{
 				products: tt.mockData,
 				err:      tt.mockErr,
@@ -157,12 +183,17 @@ func TestCalculateKBJU_TableDriven(t *testing.T) {
 			if err != nil {
 				t.Errorf("unexpected error: %v", err)
 			}
-
-			got := []float64{cal, prot, fats, carbs}
-			want := []float64{tt.wantCal, tt.wantProt, tt.wantFats, tt.wantCarbs}
-
-			if !reflect.DeepEqual(got, want) {
-				t.Errorf("got %v, want %v", got, want)
+			if !equal(cal, tt.wantCal) {
+				t.Errorf("calories: got %v, want %v", cal, tt.wantCal)
+			}
+			if !equal(prot, tt.wantProt) {
+				t.Errorf("proteins: got %v, want %v", cal, tt.wantCal)
+			}
+			if !equal(fats, tt.wantFats) {
+				t.Errorf("fats: got %v, want %v", cal, tt.wantCal)
+			}
+			if !equal(carbs, tt.wantCarbs) {
+				t.Errorf("carbs: got %v, want %v", cal, tt.wantCal)
 			}
 		})
 	}
