@@ -88,40 +88,40 @@ func (a *App) CreateProduct(w http.ResponseWriter, r *http.Request) {
 	}
 	// validate required fields
 	if len(p.Name) < 2 {
-		http.Error(w, "name too short", http.StatusBadRequest)
+		http.Error(w, "Имя слишком короткое", http.StatusBadRequest)
 		return
 	}
 	if p.Category == "" {
-		http.Error(w, "category required", http.StatusBadRequest)
+		http.Error(w, "Категория обязательна", http.StatusBadRequest)
 		return
 	}
 	if !isAllowedProductCategory(p.Category) {
-		http.Error(w, "invalid category", http.StatusBadRequest)
+		http.Error(w, "Неверная категория", http.StatusBadRequest)
 		return
 	}
 	if p.NeedCooking == "" {
-		http.Error(w, "need_cooking required", http.StatusBadRequest)
+		http.Error(w, "Требуется указать необходимость приготовления", http.StatusBadRequest)
 		return
 	}
 	if !isAllowedNeedCooking(p.NeedCooking) {
-		http.Error(w, "invalid need_cooking", http.StatusBadRequest)
+		http.Error(w, "Неверное значение необходимости приготовления", http.StatusBadRequest)
 		return
 	}
 	if p.Calories < 0 {
-		http.Error(w, "calories must be >= 0", http.StatusBadRequest)
+		http.Error(w, "Калории должны быть >= 0", http.StatusBadRequest)
 		return
 	}
 	if p.Proteins < 0 || p.Fats < 0 || p.Carbs < 0 {
-		http.Error(w, "kbju values must be >= 0", http.StatusBadRequest)
+		http.Error(w, "Значения КБЖУ должны быть >= 0", http.StatusBadRequest)
 		return
 	}
 	if p.Proteins+p.Fats+p.Carbs > 100.0001 {
-		http.Error(w, "sum of KBJU > 100", http.StatusBadRequest)
+		http.Error(w, "Сумма КБЖУ > 100", http.StatusBadRequest)
 		return
 	}
 	// photos validation (URLs, max 5)
 	if len(p.Photos) > 5 {
-		http.Error(w, "max 5 photos allowed", http.StatusBadRequest)
+		http.Error(w, "Максимум 5 фото разрешено", http.StatusBadRequest)
 		return
 	}
 	for _, u := range p.Photos {
@@ -129,14 +129,14 @@ func (a *App) CreateProduct(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if !isValidURL(u) {
-			http.Error(w, "invalid photo url", http.StatusBadRequest)
+			http.Error(w, "Неверный URL фото", http.StatusBadRequest)
 			return
 		}
 	}
 	// flags validation
 	for _, f := range p.Flags {
 		if !isAllowedFlag(f) {
-			http.Error(w, "invalid flag: "+f, http.StatusBadRequest)
+			http.Error(w, "Неверный флаг: "+f, http.StatusBadRequest)
 			return
 		}
 	}
@@ -199,35 +199,35 @@ func (a *App) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	}
 	p.ID = id
 	if p.Name == "" || len(p.Name) < 2 {
-		http.Error(w, "name too short", http.StatusBadRequest)
+		http.Error(w, "Имя слишком короткое", http.StatusBadRequest)
 		return
 	}
 	if p.Category == "" {
-		http.Error(w, "category required", http.StatusBadRequest)
+		http.Error(w, "Категория обязательна", http.StatusBadRequest)
 		return
 	}
 	if !isAllowedProductCategory(p.Category) {
-		http.Error(w, "invalid category", http.StatusBadRequest)
+		http.Error(w, "Неверная категория", http.StatusBadRequest)
 		return
 	}
 	if p.NeedCooking == "" {
-		http.Error(w, "need_cooking required", http.StatusBadRequest)
+		http.Error(w, "Требуется указать необходимость приготовления", http.StatusBadRequest)
 		return
 	}
 	if !isAllowedNeedCooking(p.NeedCooking) {
-		http.Error(w, "invalid need_cooking", http.StatusBadRequest)
+		http.Error(w, "Неверное значение необходимости приготовления", http.StatusBadRequest)
 		return
 	}
 	if p.Proteins < 0 || p.Fats < 0 || p.Carbs < 0 {
-		http.Error(w, "kbju values must be >= 0", http.StatusBadRequest)
+		http.Error(w, "Значения КБЖУ должны быть >= 0", http.StatusBadRequest)
 		return
 	}
 	if p.Proteins+p.Fats+p.Carbs > 100.0001 {
-		http.Error(w, "sum of KBJU > 100", http.StatusBadRequest)
+		http.Error(w, "Сумма КБЖУ > 100", http.StatusBadRequest)
 		return
 	}
 	if len(p.Photos) > 5 {
-		http.Error(w, "max 5 photos allowed", http.StatusBadRequest)
+		http.Error(w, "Максимум 5 фото разрешено", http.StatusBadRequest)
 		return
 	}
 	for _, u := range p.Photos {
@@ -235,13 +235,13 @@ func (a *App) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if !isValidURL(u) {
-			http.Error(w, "invalid photo url", http.StatusBadRequest)
+			http.Error(w, "Неверный URL фото", http.StatusBadRequest)
 			return
 		}
 	}
 	for _, f := range p.Flags {
 		if !isAllowedFlag(f) {
-			http.Error(w, "invalid flag: "+f, http.StatusBadRequest)
+			http.Error(w, "Неверный флаг: "+f, http.StatusBadRequest)
 			return
 		}
 	}
@@ -260,7 +260,7 @@ func (a *App) DeleteProduct(w http.ResponseWriter, r *http.Request) {
 		if pie, ok := err.(*repo.ProductInUseError); ok {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{"error": "product in use", "dishes": pie.Dishes})
+			json.NewEncoder(w).Encode(map[string]interface{}{"error": "Продукт используется", "dishes": pie.Dishes})
 			return
 		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -273,79 +273,88 @@ func (a *App) DeleteProduct(w http.ResponseWriter, r *http.Request) {
 func (a *App) CreateDish(w http.ResponseWriter, r *http.Request) {
 	var d domain.Dish
 	if err := json.NewDecoder(r.Body).Decode(&d); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		http.Error(w, "Ошибка декодирования: "+err.Error(), http.StatusBadRequest)
 		return
 	}
-	// basic validations
+
+	// --- 1. Базовая валидация структуры (BVA: min/max) ---
 	if len(d.Name) < 2 {
-		http.Error(w, "name too short", http.StatusBadRequest)
+		http.Error(w, "Имя слишком короткое", http.StatusBadRequest)
 		return
 	}
 	if len(d.Composition) == 0 {
-		http.Error(w, "composition required", http.StatusBadRequest)
+		http.Error(w, "Состав обязателен", http.StatusBadRequest)
 		return
 	}
+	// Лимит на порцию (например, 5000г)
 	if d.PortionSize <= 0 {
-		http.Error(w, "portion_size must be > 0", http.StatusBadRequest)
+		http.Error(w, "Размер порции должен быть > 0", http.StatusBadRequest)
 		return
 	}
-	if d.Category == "" {
-		http.Error(w, "category required", http.StatusBadRequest)
+	if d.PortionSize > 5000 {
+		http.Error(w, "Размер порции превышает максимум", http.StatusBadRequest)
 		return
 	}
-	if !isAllowedDishCategory(d.Category) {
-		http.Error(w, "invalid dish category", http.StatusBadRequest)
-		return
-	}
-	if len(d.Photos) > 5 {
-		http.Error(w, "max 5 photos allowed", http.StatusBadRequest)
-		return
-	}
-	for _, u := range d.Photos {
-		if u == "" {
-			continue
+
+	// --- 2. Валидация состава (BVA: quantity) ---
+	for _, item := range d.Composition {
+		if item.Quantity <= 0 {
+			http.Error(w, "Количество должно быть > 0", http.StatusBadRequest)
+			return
 		}
-		if !isValidURL(u) {
-			http.Error(w, "invalid photo url", http.StatusBadRequest)
+		if item.Quantity > 1000000 {
+			http.Error(w, "Слишком большое количество", http.StatusBadRequest)
 			return
 		}
 	}
-	// macros
+
+	// --- 3. Фото и URL (EP: formats) ---
+	if len(d.Photos) > 5 {
+		http.Error(w, "Максимум 5 фото разрешено", http.StatusBadRequest)
+		return
+	}
+	for _, u := range d.Photos {
+		if u != "" && !isValidURL(u) {
+			http.Error(w, "Неверный URL фото", http.StatusBadRequest)
+			return
+		}
+	}
+
+	// --- 4. Категории и макросы ---
 	cleaned, cat := a.uc.ParseMacros(d.Name, &d.Category)
 	d.Name = cleaned
 	if cat != "" {
 		d.Category = cat
 	}
-	// calculate KBJU (per portion)
-	cal, prot, fats, carbs, err := a.uc.CalculateKBJU(d.Composition)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+	if !isAllowedDishCategory(d.Category) {
+		http.Error(w, "Неверная категория блюда", http.StatusBadRequest)
 		return
 	}
-	d.Calories = cal
-	d.Proteins = prot
-	d.Fats = fats
-	d.Carbs = carbs
-	// verify KBJU per 100g sum <=100: convert per-portion -> per-100g
-	per100prot := 0.0
-	per100fats := 0.0
-	per100carbs := 0.0
-	if d.PortionSize > 0 {
-		per100prot = (d.Proteins / d.PortionSize) * 100.0
-		per100fats = (d.Fats / d.PortionSize) * 100.0
-		per100carbs = (d.Carbs / d.PortionSize) * 100.0
+
+	// --- 5. Бизнес-логика КБЖУ ---
+	if !d.ManualKBJU {
+		// CalculateKBJU внутри должен проверить наличие продуктов в БД (EP: Not Found)
+		cal, prot, fats, carbs, err := a.uc.CalculateKBJU(d.Composition)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		d.Calories, d.Proteins, d.Fats, d.Carbs = cal, prot, fats, carbs
+	} else {
+		// Если ввод ручной, проверяем на отрицательные числа
+		if d.Proteins < 0 || d.Fats < 0 || d.Carbs < 0 {
+			http.Error(w, "КБЖУ не могут быть отрицательными", http.StatusBadRequest)
+			return
+		}
 	}
-	if per100prot+per100fats+per100carbs > 100.0001 {
-		http.Error(w, "sum of KBJU per 100g > 100", http.StatusBadRequest)
-		return
-	}
-	// flags availability
+
+	// --- 6. Флаги (EP: Allowed list) ---
 	_, allowed, err := a.uc.CheckDishFlags(d.Composition)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	// remove flags that are not allowed
+
 	finalFlags := []string{}
 	for _, f := range d.Flags {
 		if allowed[f] {
@@ -353,13 +362,18 @@ func (a *App) CreateDish(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	d.Flags = finalFlags
+
+	// --- 7. Сохранение ---
 	if err := a.uc.Dishes().Create(&d); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, "Ошибка сохранения", http.StatusInternalServerError)
 		return
 	}
+
 	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(d)
 }
+
 
 func (a *App) ListDishes(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
@@ -438,32 +452,36 @@ func (a *App) UpdateDish(w http.ResponseWriter, r *http.Request) {
 	d.ID = id
 	// validate
 	if d.Name == "" || len(d.Name) < 2 {
-		http.Error(w, "name too short", http.StatusBadRequest)
+		http.Error(w, "Имя слишком короткое", http.StatusBadRequest)
 		return
 	}
 	if len(d.Composition) == 0 {
-		http.Error(w, "composition required", http.StatusBadRequest)
+		http.Error(w, "Состав обязателен", http.StatusBadRequest)
 		return
 	}
 	if d.PortionSize <= 0 {
-		http.Error(w, "portion_size must be > 0", http.StatusBadRequest)
+		http.Error(w, "Размер порции должен быть > 0", http.StatusBadRequest)
 		return
 	}
-	if d.Category == "" {
-		http.Error(w, "category required", http.StatusBadRequest)
-		return
+	// macros
+	cleaned, cat := a.uc.ParseMacros(d.Name, &d.Category)
+	d.Name = cleaned
+	if cat != "" {
+		d.Category = cat
 	}
 	if !isAllowedDishCategory(d.Category) {
-		http.Error(w, "invalid dish category", http.StatusBadRequest)
+		http.Error(w, "Неверная категория блюда", http.StatusBadRequest)
 		return
 	}
-	// recalc KBJU
-	cal, prot, fats, carbs, err := a.uc.CalculateKBJU(d.Composition)
-	if err == nil {
-		d.Calories = cal
-		d.Proteins = prot
-		d.Fats = fats
-		d.Carbs = carbs
+	// recalc KBJU only if not manual
+	if !d.ManualKBJU {
+		cal, prot, fats, carbs, err := a.uc.CalculateKBJU(d.Composition)
+		if err == nil {
+			d.Calories = cal
+			d.Proteins = prot
+			d.Fats = fats
+			d.Carbs = carbs
+		}
 	}
 	// per-100g check
 	if d.PortionSize > 0 {
@@ -471,7 +489,7 @@ func (a *App) UpdateDish(w http.ResponseWriter, r *http.Request) {
 		per100fats := (d.Fats / d.PortionSize) * 100.0
 		per100carbs := (d.Carbs / d.PortionSize) * 100.0
 		if per100prot+per100fats+per100carbs > 100.0001 {
-			http.Error(w, "sum of KBJU per 100g > 100", http.StatusBadRequest)
+			http.Error(w, "Сумма КБЖУ на 100г > 100", http.StatusBadRequest)
 			return
 		}
 	}

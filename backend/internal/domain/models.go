@@ -35,6 +35,7 @@ type Dish struct {
 	PortionSize float64    `json:"portion_size"`
 	Category    string     `json:"category"`
 	Flags       []string   `json:"flags"`
+	ManualKBJU  bool       `json:"manual_kbju"`
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   *time.Time `json:"updated_at,omitempty"`
 }

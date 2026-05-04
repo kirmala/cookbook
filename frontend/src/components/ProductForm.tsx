@@ -29,7 +29,7 @@ export default function ProductForm({product, onSaved}: Props){
       if(p.id) await updateProduct(p)
       else await createProduct(p)
       onSaved()
-    }catch(e:any){ alert('Save failed: '+e.message) }
+    }catch(e:any){ alert('Ошибка: '+e.message) }
   }
 
   return (
@@ -45,36 +45,47 @@ export default function ProductForm({product, onSaved}: Props){
       <div>
         <label className="block">Фотографии (до 5 ссылок)</label>
         <div className="space-y-2">
-          {Array.from({length:5}).map((_,idx)=> (
-            <input key={idx} className="border p-2 w-full" placeholder="ссылка на фото" value={p.photos?.[idx]||''} onChange={e=>{
-              const arr = p.photos? [...p.photos] : [] as string[]
-              arr[idx] = e.target.value
-              set('photos', arr)
-            }} />
+          {(p.photos||[]).map((photo, idx)=> (
+            <div key={idx} className="flex gap-2">
+              <input className="border p-2 w-full" placeholder="ссылка на фото" value={photo||''} onChange={e=>{
+                const arr = [...(p.photos||[])]
+                arr[idx] = e.target.value
+                set('photos', arr)
+              }} />
+              <button type="button" onClick={()=>{
+                const arr = (p.photos||[]).filter((_,i)=> i !== idx)
+                set('photos', arr)
+              }} className="px-3 py-2 bg-red-600 text-white rounded whitespace-nowrap">Удалить</button>
+            </div>
           ))}
         </div>
+        <button type="button" onClick={()=>{
+          if((p.photos||[]).length >= 5) return alert('Максимум 5 фотографий')
+          const arr = [...(p.photos||[]), '']
+          set('photos', arr)
+        }} className="mt-2 px-4 py-2 bg-blue-600 text-white rounded">+ Добавить ссылку на фото</button>
       </div>
       <div className="grid grid-cols-3 gap-2">
         <div>
           <label className="block">Калории (на 100 г)</label>
-          <input type="number" className="border p-2 w-full" value={p.calories} onChange={e=>set('calories', Number(e.target.value))} />
+          <input type="number" className="border p-2 w-full" value={Math.round(p.calories * 100) / 100} onChange={e=>set('calories', Math.round(Number(e.target.value) * 100) / 100)} />
         </div>
         <div>
           <label className="block">Белки</label>
-          <input type="number" className="border p-2 w-full" value={p.proteins} onChange={e=>set('proteins', Number(e.target.value))} />
+          <input type="number" className="border p-2 w-full" value={Math.round(p.proteins * 100) / 100} onChange={e=>set('proteins', Math.round(Number(e.target.value) * 100) / 100)} />
         </div>
         <div>
           <label className="block">Жиры</label>
-          <input type="number" className="border p-2 w-full" value={p.fats} onChange={e=>set('fats', Number(e.target.value))} />
+          <input type="number" className="border p-2 w-full" value={Math.round(p.fats * 100) / 100} onChange={e=>set('fats', Math.round(Number(e.target.value) * 100) / 100)} />
         </div>
         <div className="col-span-3">
           <label className="block">Углеводы</label>
-          <input type="number" className="border p-2 w-full" value={p.carbs} onChange={e=>set('carbs', Number(e.target.value))} />
+          <input type="number" className="border p-2 w-full" value={Math.round(p.carbs * 100) / 100} onChange={e=>set('carbs', Math.round(Number(e.target.value) * 100) / 100)} />
         </div>
       </div>
-      <div>Сумма БЖУ: {kbjuSum().toFixed(2)}</div>
+      <div>Сумма БЖУ: {Math.round(kbjuSum() * 100) / 100}</div>
       <div>
-        <label className="block">Category</label>
+        <label className="block">Категория</label>
         <select className="border p-2 w-full" value={p.category} onChange={e=>set('category', e.target.value)}>
           <option value="">Выбрать</option>
           <option>Замороженный</option>

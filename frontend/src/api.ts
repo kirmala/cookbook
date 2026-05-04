@@ -10,6 +10,8 @@ export type Product = {
   category: string
   need_cooking: string
   flags?: string[]
+  created_at: string
+  updated_at?: string
 }
 
 export type DishItem = { product_id: number; quantity: number }
@@ -26,6 +28,9 @@ export type Dish = {
   portion_size: number
   category: string
   flags?: string[]
+  manual_kbju?: boolean
+  created_at: string
+  updated_at?: string
 }
 
 const json = (r: Response) => r.ok ? r.json() : r.text().then(t=>{ throw new Error(t) })

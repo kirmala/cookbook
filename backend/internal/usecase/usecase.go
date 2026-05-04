@@ -59,6 +59,9 @@ const quantityLimit float64 = 1000000
 
 func (u *Usecase) CalculateKBJU(items []domain.DishItem) (cal, prot, fats, carbs float64, err error) {
 	ids := []int64{}
+	if len(items) == 0 {
+		return 0, 0, 0, 0, errors.New("empty items")
+	}
 	for _, it := range items {
 		ids = append(ids, it.ProductID)
 	}
@@ -69,13 +72,13 @@ func (u *Usecase) CalculateKBJU(items []domain.DishItem) (cal, prot, fats, carbs
 	for _, it := range items {
 		p, ok := prods[it.ProductID]
 		if !ok {
-			return 0, 0, 0, 0, fmt.Errorf("product %d not found", it.ProductID)
+			return 0, 0, 0, 0, fmt.Errorf("Продукт %d не найден", it.ProductID)
 		}
-		if it.Quantity < 0 {
-			return 0, 0, 0, 0, fmt.Errorf("quantity must be >= 0")
+		if it.Quantity <= 0 {
+			return 0, 0, 0, 0, fmt.Errorf("Количество должно быть > 0")
 		}
 		if it.Quantity > quantityLimit {
-			return 0, 0, 0, 0, errors.New("too big quantity")
+			return 0, 0, 0, 0, errors.New("Слишком большое количество")
 		}
 		factor := it.Quantity / 100.0
 		cal += p.Calories * factor

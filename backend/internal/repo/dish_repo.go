@@ -16,9 +16,9 @@ func (r *DishRepo) Create(d *domain.Dish) error {
 	comp, _ := json.Marshal(d.Composition)
 	now := time.Now().UTC()
 	err := r.db.QueryRow(`
-        INSERT INTO dishes (name, photos, calories, proteins, fats, carbs, composition, portion_size, category, flags, created_at)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id, created_at
-    `, d.Name, photos, d.Calories, d.Proteins, d.Fats, d.Carbs, comp, d.PortionSize, d.Category, flags, now).Scan(&d.ID, &d.CreatedAt)
+        INSERT INTO dishes (name, photos, calories, proteins, fats, carbs, composition, portion_size, category, flags, manual_kbju, created_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id, created_at
+    `, d.Name, photos, d.Calories, d.Proteins, d.Fats, d.Carbs, comp, d.PortionSize, d.Category, flags, d.ManualKBJU, now).Scan(&d.ID, &d.CreatedAt)
 	if err != nil {
 		return err
 	}
@@ -32,11 +32,11 @@ func (r *DishRepo) Create(d *domain.Dish) error {
 }
 
 func (r *DishRepo) Get(id int64) (*domain.Dish, error) {
-	row := r.db.QueryRow(`SELECT id,name,photos,calories,proteins,fats,carbs,composition,portion_size,category,flags,created_at,updated_at FROM dishes WHERE id=$1`, id)
+	row := r.db.QueryRow(`SELECT id,name,photos,calories,proteins,fats,carbs,composition,portion_size,category,flags,manual_kbju,created_at,updated_at FROM dishes WHERE id=$1`, id)
 	var d domain.Dish
 	var photosData, flagsData, compData []byte
 	var updated sql.NullTime
-	if err := row.Scan(&d.ID, &d.Name, &photosData, &d.Calories, &d.Proteins, &d.Fats, &d.Carbs, &compData, &d.PortionSize, &d.Category, &flagsData, &d.CreatedAt, &updated); err != nil {
+	if err := row.Scan(&d.ID, &d.Name, &photosData, &d.Calories, &d.Proteins, &d.Fats, &d.Carbs, &compData, &d.PortionSize, &d.Category, &flagsData, &d.ManualKBJU, &d.CreatedAt, &updated); err != nil {
 		if err == sql.ErrNoRows {
 			return nil, ErrNotFound
 		}
@@ -79,7 +79,7 @@ func (r *DishRepo) List(opts DishListOpts) ([]domain.Dish, error) {
 		i++
 	}
 
-	q := fmt.Sprintf("SELECT id,name,photos,calories,proteins,fats,carbs,composition,portion_size,category,flags,created_at,updated_at FROM dishes WHERE %s ORDER BY name", strings.Join(where, " AND "))
+	q := fmt.Sprintf("SELECT id,name,photos,calories,proteins,fats,carbs,composition,portion_size,category,flags,manual_kbju,created_at,updated_at FROM dishes WHERE %s ORDER BY name", strings.Join(where, " AND "))
 	rows, err := r.db.Query(q, args...)
 	if err != nil {
 		return nil, err
@@ -90,7 +90,7 @@ func (r *DishRepo) List(opts DishListOpts) ([]domain.Dish, error) {
 		var d domain.Dish
 		var photosData, flagsData, compData []byte
 		var updated sql.NullTime
-		if err := rows.Scan(&d.ID, &d.Name, &photosData, &d.Calories, &d.Proteins, &d.Fats, &d.Carbs, &compData, &d.PortionSize, &d.Category, &flagsData, &d.CreatedAt, &updated); err != nil {
+		if err := rows.Scan(&d.ID, &d.Name, &photosData, &d.Calories, &d.Proteins, &d.Fats, &d.Carbs, &compData, &d.PortionSize, &d.Category, &flagsData, &d.ManualKBJU, &d.CreatedAt, &updated); err != nil {
 			return nil, err
 		}
 		json.Unmarshal(photosData, &d.Photos)
@@ -138,7 +138,7 @@ func (r *DishRepo) Update(d *domain.Dish) error {
 	flags, _ := json.Marshal(d.Flags)
 	comp, _ := json.Marshal(d.Composition)
 	now := time.Now().UTC()
-	res, err := r.db.Exec(`UPDATE dishes SET name=$1,photos=$2,calories=$3,proteins=$4,fats=$5,carbs=$6,composition=$7,portion_size=$8,category=$9,flags=$10,updated_at=$11 WHERE id=$12`, d.Name, photos, d.Calories, d.Proteins, d.Fats, d.Carbs, comp, d.PortionSize, d.Category, flags, now, d.ID)
+	res, err := r.db.Exec(`UPDATE dishes SET name=$1,photos=$2,calories=$3,proteins=$4,fats=$5,carbs=$6,composition=$7,portion_size=$8,category=$9,flags=$10,manual_kbju=$11,updated_at=$12 WHERE id=$13`, d.Name, photos, d.Calories, d.Proteins, d.Fats, d.Carbs, comp, d.PortionSize, d.Category, flags, d.ManualKBJU, now, d.ID)
 	if err != nil {
 		return err
 	}

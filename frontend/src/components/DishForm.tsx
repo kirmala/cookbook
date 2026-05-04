@@ -15,9 +15,31 @@ export default function DishForm({ dish, onSaved }: Props) {
     const [carbsTouched, setCarbsTouched] = useState(false)
     const [portionTouched, setPortionTouched] = useState(false)
     const [categoryTouched, setCategoryTouched] = useState(false)
-    useEffect(() => { setD(dish || emptyDish); fetchProducts().then(setProducts).catch(() => { }) }, [dish])
+    useEffect(() => { 
+        setD(dish || emptyDish); 
+        fetchProducts().then(setProducts).catch(() => { }) 
+        // If loading an existing dish, assume KBJU values are manually set if manual_kbju is true
+        if (dish && dish.id) {
+            setCalTouched(dish.manual_kbju || false)
+            setProtTouched(dish.manual_kbju || false)
+            setFatsTouched(dish.manual_kbju || false)
+            setCarbsTouched(dish.manual_kbju || false)
+            setPortionTouched(true)
+        } else {
+            setCalTouched(false)
+            setProtTouched(false)
+            setFatsTouched(false)
+            setCarbsTouched(false)
+            setPortionTouched(false)
+        }
+    }, [dish])
 
-    function set<K extends keyof Dish>(k: K, v: Dish[K]) { setD(prev => ({ ...prev, [k]: v })) }
+    function set<K extends keyof Dish>(k: K, v: Dish[K]) { 
+        setD(prev => ({ ...prev, [k]: v })) 
+        if (k === 'calories' || k === 'proteins' || k === 'fats' || k === 'carbs') {
+            setD(prev => ({ ...prev, manual_kbju: true }))
+        }
+    }
 
     function setItem(i: number, it: DishItem) { const comp = [...d.composition]; comp[i] = it; set('composition', comp) }
     function addItem() { set('composition', [...d.composition, { product_id: products[0]?.id || 0, quantity: 100 }]) }
@@ -26,7 +48,7 @@ export default function DishForm({ dish, onSaved }: Props) {
     function calculateKBJU() {
         let cal = 0, prot = 0, fats = 0, carbs = 0
         for (const it of d.composition) { const p = products.find(x => x.id === it.product_id); if (!p) continue; const f = it.quantity / 100; cal += p.calories * f; prot += p.proteins * f; fats += p.fats * f; carbs += p.carbs * f }
-        return { cal, prot, fats, carbs }
+        return { cal: Math.round(cal * 100) / 100, prot: Math.round(prot * 100) / 100, fats: Math.round(fats * 100) / 100, carbs: Math.round(carbs * 100) / 100 }
     }
 
     function compositionTotalWeight(){
@@ -37,14 +59,20 @@ export default function DishForm({ dish, onSaved }: Props) {
 
     useEffect(() => {
         const c = calculateKBJU()
-        // only overwrite KBJU values if user hasn't manually edited them
-    if (!calTouched) set('calories', c.cal)
-    if (!protTouched) set('proteins', c.prot)
-    if (!fatsTouched) set('fats', c.fats)
-    if (!carbsTouched) set('carbs', c.carbs)
-    // auto-set portion size to sum of composition quantities unless user edited it
-    const totalW = compositionTotalWeight()
-    if (!portionTouched) set('portion_size', totalW || 0)
+        // always recalculate when composition changes
+        set('calories', c.cal)
+        set('proteins', c.prot)
+        set('fats', c.fats)
+        set('carbs', c.carbs)
+        // reset touched flags and manual_kbju when composition changes
+        setCalTouched(false)
+        setProtTouched(false)
+        setFatsTouched(false)
+        setCarbsTouched(false)
+        setD(prev => ({ ...prev, manual_kbju: false }))
+        // auto-set portion size to sum of composition quantities unless user edited it
+        const totalW = compositionTotalWeight()
+        if (!portionTouched) set('portion_size', Math.round(totalW * 100) / 100)
         // update flags availability client-side
         const allowed = { "Веган": true, "Без глютена": true, "Без сахара": true }
         for (const it of d.composition) {
@@ -58,7 +86,7 @@ export default function DishForm({ dish, onSaved }: Props) {
         // drop flags that are no longer allowed
         const finalFlags = (d.flags || []).filter(f => (allowed as any)[f])
         if (finalFlags.length !== (d.flags || []).length) set('flags', finalFlags)
-    }, [d.composition, products, calTouched, protTouched, fatsTouched, carbsTouched])
+    }, [d.composition, products])
 
     // keep categoryTouched in sync when dish prop changes
     useEffect(() => {
@@ -125,10 +153,10 @@ export default function DishForm({ dish, onSaved }: Props) {
                 <div>
                     <label className="block">БЖУ (ккал/белки/жиры/углеводы) — автоматически (редактируемые)</label>
                     <div className="grid grid-cols-4 gap-2">
-                        <input type="number" step="0.01" className="border p-2" value={d.calories} onChange={e => { set('calories', Number(e.target.value)); setCalTouched(true) }} />
-                        <input type="number" step="0.01" className="border p-2" value={d.proteins} onChange={e => { set('proteins', Number(e.target.value)); setProtTouched(true) }} />
-                        <input type="number" step="0.01" className="border p-2" value={d.fats} onChange={e => { set('fats', Number(e.target.value)); setFatsTouched(true) }} />
-                        <input type="number" step="0.01" className="border p-2" value={d.carbs} onChange={e => { set('carbs', Number(e.target.value)); setCarbsTouched(true) }} />
+                        <input type="number" step="0.01" className="border p-2" value={Math.round(d.calories * 100) / 100} onChange={e => { set('calories', Math.round(Number(e.target.value) * 100) / 100); setCalTouched(true) }} />
+                        <input type="number" step="0.01" className="border p-2" value={Math.round(d.proteins * 100) / 100} onChange={e => { set('proteins', Math.round(Number(e.target.value) * 100) / 100); setProtTouched(true) }} />
+                        <input type="number" step="0.01" className="border p-2" value={Math.round(d.fats * 100) / 100} onChange={e => { set('fats', Math.round(Number(e.target.value) * 100) / 100); setFatsTouched(true) }} />
+                        <input type="number" step="0.01" className="border p-2" value={Math.round(d.carbs * 100) / 100} onChange={e => { set('carbs', Math.round(Number(e.target.value) * 100) / 100); setCarbsTouched(true) }} />
                     </div>
                     <div className="text-xs text-gray-500">Если вы измените эти поля, они переопределят автоматический расчет.</div>
                 </div>
@@ -136,14 +164,25 @@ export default function DishForm({ dish, onSaved }: Props) {
             <div>
                 <label className="block">Фотографии (до 5 ссылок)</label>
                 <div className="space-y-2">
-                    {Array.from({ length: 5 }).map((_, idx) => (
-                        <input key={idx} className="border p-2 w-full" placeholder="ссылка на фото" value={d.photos?.[idx] || ''} onChange={e => {
-                            const arr = d.photos ? [...d.photos] : [] as string[]
-                            arr[idx] = e.target.value
-                            set('photos', arr)
-                        }} />
+                    {(d.photos||[]).map((photo, idx)=> (
+                        <div key={idx} className="flex gap-2">
+                            <input className="border p-2 w-full" placeholder="ссылка на фото" value={photo||''} onChange={e=>{
+                                const arr = [...(d.photos||[])]
+                                arr[idx] = e.target.value
+                                set('photos', arr)
+                            }} />
+                            <button type="button" onClick={()=>{
+                                const arr = (d.photos||[]).filter((_,i)=> i !== idx)
+                                set('photos', arr)
+                            }} className="px-3 py-2 bg-red-600 text-white rounded whitespace-nowrap">Удалить</button>
+                        </div>
                     ))}
                 </div>
+                <button type="button" onClick={()=>{
+                    if((d.photos||[]).length >= 5) return alert('Максимум 5 фотографий')
+                    const arr = [...(d.photos||[]), '']
+                    set('photos', arr)
+                }} className="mt-2 px-4 py-2 bg-blue-600 text-white rounded">+ Добавить ссылку на фото</button>
             </div>
 
             <div>
@@ -169,7 +208,7 @@ export default function DishForm({ dish, onSaved }: Props) {
                                 <option value={0}>Выберите продукт</option>
                                 {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                             </select>
-                            <input className="border p-2 w-32" type="number" value={it.quantity} onChange={e => setItem(idx, { ...it, quantity: Number(e.target.value) })} />
+                            <input className="border p-2 w-32" type="number" value={Math.round(it.quantity * 100) / 100} onChange={e => setItem(idx, { ...it, quantity: Math.round(Number(e.target.value) * 100) / 100 })} />
                             <button type="button" className="px-2 py-1 bg-red-600 text-white rounded" onClick={() => removeItem(idx)}>×</button>
                         </div>
                     ))}
@@ -183,7 +222,7 @@ export default function DishForm({ dish, onSaved }: Props) {
 
                     <div>
                         <label className="block">Размер порции (г)</label>
-                        <input type="number" className="border p-2" value={d.portion_size} onChange={e => { set('portion_size', Number(e.target.value)); setPortionTouched(true) }} />
+                        <input type="number" className="border p-2" value={Math.round(d.portion_size * 100) / 100} onChange={e => { set('portion_size', Math.round(Number(e.target.value) * 100) / 100); setPortionTouched(true) }} />
                     </div>
                     <div>
                         <label className="block">Категория</label>
